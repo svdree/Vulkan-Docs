@@ -20,6 +20,25 @@ class SpecInlineMacroBase < Extensions::InlineMacroProcessor
     Asciidoctor::Compliance.underline_style_section_titles = false
 
     include Asciidoctor::Logging
+
+    # Create inline monospaced / strong text. The HTML backends get raw
+    # markup (preserving existing output); other backends, such as
+    # manpage, get native quoted inlines which they can convert.
+    def code_inline parent, text
+        if parent.document.backend == 'manpage'
+            create_inline parent, :quoted, text, type: :monospaced
+        else
+            create_inline parent, :quoted, '<code>' + text + '</code>'
+        end
+    end
+
+    def strong_inline parent, text
+        if parent.document.backend == 'manpage'
+            create_inline parent, :quoted, text, type: :strong
+        else
+            create_inline parent, :quoted, '<strong class="purple">' + text + '</strong>'
+        end
+    end
 end
 
 class NormativeInlineMacroBase < SpecInlineMacroBase
@@ -28,7 +47,7 @@ class NormativeInlineMacroBase < SpecInlineMacroBase
     end
 
     def process parent, target, attributes
-        create_inline parent, :quoted, '<strong class="purple">' + text + '</strong>'
+        strong_inline parent, text
     end
 end
 
@@ -80,11 +99,14 @@ class LinkInlineMacroBase < SpecInlineMacroBase
                 mark = true
             end
           end
-          return create_inline parent, :quoted, (mark ? '?? ' : '') + '<code>' + linkxref + '</code>'
+          return code_inline parent, (mark ? '?? ' : '') + linkxref
         end
       end
 
-      if parent.document.attributes['cross-file-links']
+      if parent.document.backend == 'manpage'
+        # man(1) has no hyperlinks; render the API name as plain text
+        return code_inline parent, linkname
+      elsif parent.document.attributes['cross-file-links']
         return Inline.new(parent, :anchor, linkname, :type => :link, :target => (linkxref + '.html'))
       else
         return Inline.new(parent, :anchor, linkname, :type => :xref, :target => ('#' + linkxref), :attributes => {'fragment' => linkxref, 'refid' => linkxref})
@@ -100,19 +122,19 @@ class CodeInlineMacroBase < SpecInlineMacroBase
         msg = 'Rewriting nonexistent name macro target: ' + @name.to_s + ':' + oldtarget + ' to ' + target
         logger.info msg
       end
-      create_inline parent, :quoted, '<code>' + target.gsub('&#8594;', '-&gt;') + '</code>'
+      code_inline parent, target.gsub('&#8594;', '-&gt;')
     end
 end
 
 class StrongInlineMacroBase < SpecInlineMacroBase
     def process parent, target, attributes
-        create_inline parent, :quoted, '<code>' + target.gsub('&#8594;', '-&gt;') + '</code>'
+        code_inline parent, target.gsub('&#8594;', '-&gt;')
     end
 end
 
 class ParamInlineMacroBase < SpecInlineMacroBase
     def process parent, target, attributes
-         create_inline parent, :quoted, '<code>' + target.gsub('&#8594;', '-&gt;') + '</code>'
+         code_inline parent, target.gsub('&#8594;', '-&gt;')
     end
 end
 

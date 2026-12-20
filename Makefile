@@ -686,6 +686,28 @@ MAKEMANALIASES = $(SCRIPTS)/makemanaliases.py
 manaliases: $(PYAPIMAP)
 	$(PYTHON) $(MAKEMANALIASES) -genpath $(GENERATED) -refdir $(MANHTMLDIR)
 
+# These targets are roff-format refpages for use with man(1), installed
+# in section 3 ($(MANROFFDIR)/man3). Point MANPATH at $(MANROFFDIR) to
+# use them.
+MANROFFDIR  = $(OUTDIR)/man/roff
+MANROFF3DIR = $(MANROFFDIR)/man3
+MANROFF     = $(MANSOURCES:$(REFPATH)/%.adoc=$(MANROFF3DIR)/%.3)
+ADOCMANOPTS = -a manmanual='Vulkan Manual' -a mansource='Vulkan $(SPECREVISION)'
+manpages: $(REFPAGEPROXY) $(GENDEPENDS)
+	$(MAKE) $(SUBMAKEOPTIONS) -e buildmanroff
+
+buildmanroff: $(MANROFF)
+	$(MAKE) $(SUBMAKEOPTIONS) -e manroffaliases
+
+$(MANROFF3DIR)/%.3: $(REFPATH)/%.adoc $(GENDEPENDS)
+	$(VERYQUIET)echo "Building $@ from $<"
+	$(VERYQUIET)$(MKDIR) $(MANROFF3DIR)
+	$(VERYQUIET)$(ASCIIDOC) -b manpage $(ADOCOPTS) $(ADOCREFOPTS) $(ADOCMANOPTS) \
+	    -d manpage -o $@ $<
+
+manroffaliases: $(PYAPIMAP)
+	$(PYTHON) $(MAKEMANALIASES) -genpath $(GENERATED) -refdir $(MANROFF3DIR) -suffix .3
+
 # Antora-related targets
 
 # Targets generated from the XML and registry processing scripts
@@ -953,7 +975,7 @@ clean_pdf:
 	$(QUIET)$(RMRF) $(PDFDIR)
 
 clean_man:
-	$(QUIET)$(RMRF) $(MANHTMLDIR)
+	$(QUIET)$(RMRF) $(MANHTMLDIR) $(MANROFFDIR)
 
 # Generated directories and files to remove
 CLEAN_GEN_PATHS = \

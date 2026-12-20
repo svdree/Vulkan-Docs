@@ -19,6 +19,9 @@ if __name__ == '__main__':
     parser.add_argument('-refdir', action='store',
                         required=True,
                         help='Path to directory containing reference pages to symlink')
+    parser.add_argument('-suffix', action='store',
+                        default='.html',
+                        help='File suffix of reference pages (default .html)')
 
     args = parser.parse_args()
 
@@ -43,8 +46,8 @@ if __name__ == '__main__':
             # attempts to alias them will fail. Silently skip them.
             continue
 
-        alias = f"{key}.html"
-        src = f"{api.alias[key]}.html"
+        alias = f"{key}{args.suffix}"
+        src = f"{api.alias[key]}{args.suffix}"
 
         if not os.access(src, os.R_OK):
             # This should not happen, but is possible if the api module is
